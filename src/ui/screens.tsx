@@ -863,7 +863,24 @@ export function PostGameScreen({ onDone, submitting, error }: { onDone: (p: Post
 
 /* ---------------------------------------------------------------- Done */
 
-export function DoneScreen({ participantId }: { participantId: string }) {
+export function DoneScreen({ participantId, agentRun, onNextRun }: { participantId: string; agentRun?: number; onNextRun?: () => void }) {
+  // LLM agent mode (?agent=1): each persona plays twice, once in each condition.
+  if (agentRun === 1 && onNextRun)
+    return (
+      <div className="pt-10 text-center">
+        <H1>Part 1 of 2 complete</H1>
+        <p className="mb-6 text-slate-600">Your answers for part 1 have been recorded. Please continue with part 2 of 2.</p>
+        <PrimaryButton onClick={onNextRun}>Start part 2 of 2</PrimaryButton>
+      </div>
+    )
+  if (agentRun === 2)
+    return (
+      <div className="pt-10 text-center">
+        <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-emerald-100 text-3xl text-emerald-700">✓</div>
+        <H1>Both parts complete</H1>
+        <p className="mb-6 text-slate-600">Your answers for parts 1 and 2 have been recorded. You can close this page now.</p>
+      </div>
+    )
   return (
     <div className="pt-10 text-center">
       <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-emerald-100 text-3xl text-emerald-700">✓</div>

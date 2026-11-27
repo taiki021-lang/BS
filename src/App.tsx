@@ -43,6 +43,9 @@ interface State {
   estimateConfidence?: number
   estimateWarned?: boolean
   timings: Record<string, number>
+  /** LLM agent mode: both runs of one persona share this id; agentRun is 1 or 2. */
+  agentPairId?: string
+  agentRun?: number
 }
 
 const SESSION_KEY = 'invisible-fares:session:' + DESIGN_VERSION
@@ -66,6 +69,7 @@ function freshState(): State {
     ruleCheckAttempts: 0,
     choices: [],
     timings: {},
+    ...(IS_AGENT ? { agentPairId: crypto.randomUUID(), agentRun: 1 } : {}),
   }
 }
 
@@ -78,7 +82,9 @@ function loadState(): State {
       const q = new URLSearchParams(location.search).get('seed')
       const newSeedInUrl = (IS_TEST || IS_AGENT) && q && Number(q) >>> 0 !== saved.seed
       // Agent mode: every finished run, or a different ?cond=, starts a fresh run in the same tab.
-      const agentRestart = IS_AGENT && (saved.step === 'done' || (AGENT_COND !== null && AGENT_COND !== saved.condition))
+      const agentRestart =
+        IS_AGENT &&
+        ((saved.step === 'done' && saved.agentRun !== 1) || (saved.agentRun !== 2 && AGENT_COND !== null && AGENT_COND !== saved.condition))
       if (!newSeedInUrl && !agentRestart) return saved
     }
   } catch {
@@ -148,6 +154,29 @@ function Study() {
     go('profile', patch)
   }
 
+  /**
+   * LLM agent mode: after run 1, play the same ten days (same seed and profile) in the other condition.
+   * The order is counterbalanced: run 1 uses ?cond= if given, otherwise the condition derived from the seed.
+   */
+  const nextAgentRun = () => {
+    enteredAt.current = performance.now()
+    setS((x) => ({
+      ...x,
+      step: 'scenario',
+      participantId: crypto.randomUUID(),
+      condition: x.condition === 'A' ? 'B' : 'A',
+      startedAt: new Date().toISOString(),
+      ruleCheckAttempts: 0,
+      choices: [],
+      estimateCents: undefined,
+      estimateConfidence: undefined,
+      estimateWarned: undefined,
+      timings: {},
+      agentRun: 2,
+    }))
+    window.scrollTo(0, 0)
+  }
+
   /** Move to the next step, accumulating time spent on the current one. */
   const go = (step: Step, patch: Partial<State> = {}) => {
     const now = performance.now()
@@ -190,7 +219,7 @@ function Study() {
       actual_total_cents: actual,
       allowance_cents: ALLOWANCE_CENTS,
       remaining_cents: ALLOWANCE_CENTS - actual,
-      post,
+      post: IS_AGENT ? { ...post, agent_pair_id: s.agentPairId, agent_run: s.agentRun } : post,
       timings: { ...s.timings, post: (s.timings.post ?? 0) + spent },
     }
     const problems = validateSubmission(sub)
@@ -275,7 +304,7 @@ function Study() {
       body = <PostGameScreen onDone={submit} submitting={submitting} error={error} />
       break
     case 'done':
-      body = <DoneScreen participantId={s.participantId} />
+      body = <DoneScreen participantId={s.participantId} agentRun={IS_AGENT ? s.agentRun : undefined} onNextRun={nextAgentRun} />
       break
   }
 
