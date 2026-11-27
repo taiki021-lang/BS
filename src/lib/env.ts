@@ -19,3 +19,14 @@ export const IS_TEST = !IS_LIVE
 
 /** Contact details shown on the consent page (fill in before going live). */
 export const STUDY_CONTACT: string = (env.VITE_STUDY_CONTACT ?? '').trim()
+
+/**
+ * LLM agent mode (?agent=1): for running AI travelers through the real game for the human–LLM comparison.
+ * - Records are flagged is_simulated = true, so they never mix with human data (the admin "live" export excludes them).
+ * - The one-completion-per-device guard is off, and no randomization slot or progress (drop-out) events are used.
+ * - ?seed=<n> reproduces a human participant's task design; ?cond=A|B sets the condition (default: from the seed).
+ */
+const params = new URLSearchParams(typeof location === 'undefined' ? '' : location.search)
+export const IS_AGENT = params.get('agent') === '1'
+const condParam = (params.get('cond') ?? '').toUpperCase()
+export const AGENT_COND: 'A' | 'B' | null = IS_AGENT && (condParam === 'A' || condParam === 'B') ? condParam : null

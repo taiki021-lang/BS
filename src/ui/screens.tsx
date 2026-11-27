@@ -12,7 +12,7 @@ import {
   type Design,
   type Task,
 } from '../lib/design'
-import { IS_LIVE, IS_TEST, STUDY_CONTACT } from '../lib/env'
+import { IS_AGENT, IS_LIVE, IS_TEST, STUDY_CONTACT } from '../lib/env'
 import { DECISION_FACTOR_LABELS } from '../lib/csv'
 import { hasCompletedBefore } from '../lib/storage'
 import type { ChoiceRecord, PostGame, Profile } from '../lib/types'
@@ -23,7 +23,8 @@ import { BottomBar, Card, Choices, CrowdingMeter, H1, Likert, PrimaryButton, Que
 export function Welcome({ onStart, starting }: { onStart: () => void; starting?: boolean }) {
   const [age, setAge] = useState(false)
   const [consent, setConsent] = useState(false)
-  const [repeat] = useState(hasCompletedBefore)
+  // The one-per-device guard does not apply to LLM agent runs (?agent=1).
+  const [repeat] = useState(() => !IS_AGENT && hasCompletedBefore())
   if (repeat && IS_LIVE)
     return (
       <>

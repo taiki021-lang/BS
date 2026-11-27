@@ -26,7 +26,9 @@ export function Admin() {
   const [subs, setSubs] = useState<Submission[] | null>(BACKEND === 'local' ? loadLocalSubmissions() : null)
   const [progress, setProgress] = useState<ProgressRow[] | null>(null)
   // Default: export only real (live) responses of the current design version.
-  const [liveOnly, setLiveOnly] = useState(true)
+  // Export scope: real human responses (default), LLM agent runs (?agent=1), or every row.
+  const [scope, setScope] = useState<'live' | 'agent' | 'all'>('live')
+  const liveOnly = scope === 'live'
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -57,9 +59,13 @@ export function Admin() {
   }
 
   const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')
-  const exportSubs = (subs ?? []).filter((s) => !liveOnly || (!s.is_test && !s.is_simulated && s.design_version === DESIGN_VERSION))
-  const exportProgress = (progress ?? []).filter((e) => !liveOnly || (!e.is_test && e.design_version === DESIGN_VERSION))
-  const tag = liveOnly ? 'live' : 'all'
+  const exportSubs = (subs ?? []).filter((s) =>
+    scope === 'all' ? true
+    : scope === 'agent' ? s.is_simulated && !s.is_test && s.design_version === DESIGN_VERSION
+    : !s.is_test && !s.is_simulated && s.design_version === DESIGN_VERSION)
+  // Agent runs log no progress events, so the progress export is human-only unless 'All rows' is chosen.
+  const exportProgress = (progress ?? []).filter((e) => scope === 'all' || (!e.is_test && e.design_version === DESIGN_VERSION))
+  const tag = scope
   const stats = subs && {
     total: subs.length,
     real: subs.filter((s) => !s.is_test && !s.is_simulated).length,
@@ -120,9 +126,14 @@ export function Admin() {
             ))}
           </div>
           <div className="flex flex-wrap gap-2">
-            <label className="mb-1 flex w-full items-center gap-2 text-sm">
-              <input type="checkbox" className="h-4 w-4 accent-indigo-600" checked={liveOnly} onChange={(e) => setLiveOnly(e.target.checked)} />
-              Live responses only ({DESIGN_VERSION}, no test or simulated rows): {exportSubs.length} participants
+            <label className="mb-1 flex w-full flex-wrap items-center gap-2 text-sm">
+              Export
+              <select className="rounded border border-slate-300 px-2 py-1" value={scope} onChange={(e) => setScope(e.target.value as 'live' | 'agent' | 'all')}>
+                <option value="live">Live human responses ({DESIGN_VERSION})</option>
+                <option value="agent">LLM agent runs (?agent=1, {DESIGN_VERSION})</option>
+                <option value="all">All rows (incl. test and simulated)</option>
+              </select>
+              : {exportSubs.length} participants
             </label>
             <button className={btn} disabled={!exportSubs.length} onClick={() => download(`participants_${tag}_${stamp}.csv`, toCsv(participantRows(exportSubs)))}>
               participants.csv

@@ -246,6 +246,21 @@ project (confirmed with the instructor). The banner disappears, `is_test = false
 the study is blocked, and the simulation tool and `?seed=` override are disabled. Live slots use their own counter,
 so block randomization starts fresh. Filter out pre-launch test rows (`is_test = true`) before analysis.
 
+## 6a. LLM agent runs (`?agent=1`)
+
+For the human–LLM comparison, AI travelers can play the real (live) game at
+`https://invisible-fares.vercel.app/?agent=1&seed=<seed>&cond=<A|B>`:
+
+* The one-completion-per-device guard is **off**, so the same browser can run many times
+  (after a run, open the URL again; a finished run or a different `cond` starts a fresh run in the same tab).
+* Records are saved with `is_simulated = true`, `is_test = false`, `assignment_method = 'seed'`. They never claim a
+  randomization slot and log no progress events, so the human A/B balance and drop-out data are untouched.
+* `seed` reproduces a human participant's exact task set (use the `seed` column of `participants_live_*.csv`);
+  `cond` forces the condition (default: derived from the seed). The design is still validated against the seed.
+* Profile answers come from whatever the agent enters, so give each persona the matched human's profile.
+* Admin page: choose **Export → LLM agent runs** to download only these records (the default
+  **Live human responses** export excludes them).
+
 ## 7. Tests
 
 `npm test` runs Vitest suites in [`tests/`](tests):

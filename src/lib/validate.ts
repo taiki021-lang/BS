@@ -34,7 +34,8 @@ export function validateSubmission(sub: Submission): string[] {
       if (sub.condition !== blockCondition(sub.assignment_slot as number)) errs.push('condition does not match block slot')
       if (sub.seed !== pairSeed(sub.assignment_slot as number)) errs.push('seed does not match paired design for slot')
     }
-  } else if (sub.condition !== assignCondition(sub.seed)) errs.push('condition does not match seed')
+  } else if (!(sub.is_simulated && !sub.is_test) && sub.condition !== assignCondition(sub.seed)) errs.push('condition does not match seed')
+  // (LLM agent runs on the live site, is_simulated && !is_test, may set the condition with ?cond=; their design is still checked.)
   if (sub.profile && sub.design_usual_departure_min !== gameDepartureMin(sub.profile.usual_departure_min))
     errs.push('design_usual_departure_min does not match clamped profile time')
   if (!Array.isArray(sub.tasks) || sub.tasks.length !== NUM_TASKS) errs.push('tasks length != 10')

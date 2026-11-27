@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ALLOWANCE_CENTS, DESIGN_VERSION, NUM_TASKS } from './lib/config'
 import { assignCondition, blockCondition, gameDepartureMin, generateDesign, pairSeed, type Condition, type Design } from './lib/design'
-import { ETHICS_REF, IS_LIVE, IS_TEST } from './lib/env'
+import { AGENT_COND, ETHICS_REF, IS_AGENT, IS_LIVE, IS_TEST } from './lib/env'
 import { newSeed } from './lib/rng'
 import { claimAssignmentSlot, logProgress, markCompleted, saveSubmission } from './lib/storage'
 import type { ChoiceRecord, PostGame, Profile, Submission } from './lib/types'
@@ -48,19 +48,20 @@ interface State {
 const SESSION_KEY = 'invisible-fares:session:' + DESIGN_VERSION
 
 function freshState(): State {
-  // In TEST mode only, ?seed=123 reproduces a specific participant design for QA.
+  // In TEST mode (QA) or LLM agent mode, ?seed=123 reproduces a specific participant design.
   const q = new URLSearchParams(location.search).get('seed')
-  const override = Boolean(IS_TEST && q && /^\d+$/.test(q))
+  const override = Boolean((IS_TEST || IS_AGENT) && q && /^\d+$/.test(q))
   const seed = override ? Number(q) >>> 0 : newSeed()
   return {
     step: 'welcome',
     participantId: crypto.randomUUID(),
     seed,
     // Provisional seed-based condition; replaced by a server block slot when the participant starts.
-    condition: assignCondition(seed),
+    condition: AGENT_COND ?? assignCondition(seed),
     assignmentMethod: 'seed',
     assignmentSlot: null,
-    seedOverride: override,
+    // Agent runs never claim a randomization slot, so they cannot disturb the human A/B balance.
+    seedOverride: override || IS_AGENT,
     startedAt: new Date().toISOString(),
     ruleCheckAttempts: 0,
     choices: [],
@@ -75,7 +76,10 @@ function loadState(): State {
       const saved = JSON.parse(raw) as State
       // Test mode: a different ?seed= in the URL starts a new QA session.
       const q = new URLSearchParams(location.search).get('seed')
-      if (!(IS_TEST && q && Number(q) >>> 0 !== saved.seed)) return saved
+      const newSeedInUrl = (IS_TEST || IS_AGENT) && q && Number(q) >>> 0 !== saved.seed
+      // Agent mode: every finished run, or a different ?cond=, starts a fresh run in the same tab.
+      const agentRestart = IS_AGENT && (saved.step === 'done' || (AGENT_COND !== null && AGENT_COND !== saved.condition))
+      if (!newSeedInUrl && !agentRestart) return saved
     }
   } catch {
     /* ignore */
@@ -107,7 +111,7 @@ function Study() {
 
   // Warn before leaving mid-survey (browser back gesture, closing the tab). Progress is kept for this tab.
   useEffect(() => {
-    if (s.step === 'welcome' || s.step === 'done') return
+    if (s.step === 'welcome' || s.step === 'done' || IS_AGENT) return
     const h = (e: BeforeUnloadEvent) => {
       e.preventDefault()
       e.returnValue = ''
@@ -116,7 +120,9 @@ function Study() {
     return () => window.removeEventListener('beforeunload', h)
   }, [s.step])
 
+  // Drop-out tracking is for human participants only.
   const track = (x: State, step: string, task_index?: number) =>
+    !IS_AGENT &&
     logProgress({
       participant_id: x.participantId,
       design_version: DESIGN_VERSION,
@@ -168,7 +174,7 @@ function Study() {
       assignment_method: s.assignmentMethod,
       assignment_slot: s.assignmentSlot,
       is_test: IS_TEST,
-      is_simulated: false,
+      is_simulated: IS_AGENT,
       ethics_ref: IS_LIVE && ETHICS_REF ? ETHICS_REF : null,
       started_at: s.startedAt,
       completed_at: new Date().toISOString(),
@@ -191,7 +197,7 @@ function Study() {
     if (problems.length) console.warn('Integrity problems (record is still saved and flagged at export):', problems)
     try {
       await saveSubmission(sub)
-      markCompleted()
+      if (!IS_AGENT) markCompleted()
       track(s, 'done')
       go('done')
     } catch (e) {

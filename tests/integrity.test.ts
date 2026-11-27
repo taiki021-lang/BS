@@ -43,6 +43,14 @@ describe('data integrity', () => {
     s.condition = s.condition === 'A' ? 'B' : 'A'
     expect(validateSubmission(s)).toContain('condition does not match seed')
   })
+  it('accepts an explicit condition for live LLM agent runs, but still checks their design', () => {
+    const s = clone(subs[0])
+    s.is_test = false
+    s.condition = s.condition === 'A' ? 'B' : 'A'
+    expect(validateSubmission(s)).not.toContain('condition does not match seed')
+    s.actual_total_cents += 25
+    expect(validateSubmission(s)).toContain('actual_total_cents != sum of chosen fares')
+  })
   it('detects a wrong total', () => {
     const s = clone(subs[0])
     s.actual_total_cents += 25
