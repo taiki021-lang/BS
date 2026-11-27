@@ -65,15 +65,15 @@ def persona_text(r):
         who = 'You are an adult'
     bits.append(who + '.')
     region = r.profile_job_region
-    where = '' if blank(region) or region == 'Prefer not to say' else f' (region: {region})'
+    where = '' if blank(region) or region == 'Prefer not to say' else f' in the region {region}'
     if current:
         bits.append(f'You currently work full-time{where}. Your commuting answers are about that job.')
     elif past:
-        bits.append(f'You previously worked full-time{where} (last time: {str(r.profile_last_fulltime).lower()}). '
+        bits.append(f'You previously worked full-time{where}, most recently {str(r.profile_last_fulltime).lower()}. '
                     'Your commuting answers are about that most recent full-time job.')
     else:
-        bits.append(f'You have never worked full-time. You live{where}, and your commuting answers are about '
-                    'going to your workplace or campus.')
+        bits.append(f'You have never worked full-time. You live in the region {region}' if where else 'You have never worked full-time')
+        bits[-1] += ', and your commuting answers are about going to your workplace or campus.' if where else '. Your commuting answers are about going to your workplace or campus.'
     narrative = ' '.join(bits)
 
     # --- exact answers for the profile questions, in the order the survey asks them ---
