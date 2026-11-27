@@ -117,7 +117,7 @@ The survey begins with questions about your real commute. Choose exactly these a
 
 ## What to do
 1. Open this link in the browser: {url}
-2. Read the first page. Tick both boxes (you are 18 or older and you agree to take part) and press **Start**.
+2. Read the first page and press **Start**. (This is a simulated run, so the page asks for no age confirmation or consent.)
 3. Answer the commuting questions with the answers above.
 4. Then play the game. Read every screen carefully, as a real participant would, and follow its instructions.
    - On each day, choose the option this person would really pick in that situation, weighing their schedule, comfort and money the way they would. There are no right or wrong answers.

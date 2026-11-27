@@ -83,6 +83,13 @@ export function Welcome({ onStart, starting }: { onStart: () => void; starting?:
           </p>
         )}
       </Card>
+      {/* LLM agent runs are not human participants: no age or consent attestation is asked of the agent. */}
+      {IS_AGENT ? (
+        <Card className="mb-4 text-sm leading-relaxed">
+          <strong>Simulated run.</strong> This session is completed by an AI agent for the research team, not by a human
+          participant, so no age confirmation or consent is needed. Press <strong>Start</strong> to begin.
+        </Card>
+      ) : (
       <Card className="mb-4 space-y-3">
         <label className="flex items-start gap-3 text-sm">
           <input type="checkbox" className="mt-0.5 h-5 w-5 accent-indigo-600" checked={age} onChange={(e) => setAge(e.target.checked)} />
@@ -93,8 +100,9 @@ export function Welcome({ onStart, starting }: { onStart: () => void; starting?:
           <span>I have read the information above and agree to take part.</span>
         </label>
       </Card>
+      )}
       <BottomBar>
-        <PrimaryButton disabled={!age || !consent || starting} onClick={onStart}>
+        <PrimaryButton disabled={(!IS_AGENT && (!age || !consent)) || starting} onClick={onStart}>
           {starting ? 'Starting…' : 'Start'}
         </PrimaryButton>
       </BottomBar>
