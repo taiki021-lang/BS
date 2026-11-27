@@ -25,8 +25,12 @@ export const STUDY_CONTACT: string = (env.VITE_STUDY_CONTACT ?? '').trim()
  * - Records are flagged is_simulated = true, so they never mix with human data (the admin "live" export excludes them).
  * - The one-completion-per-device guard is off, and no randomization slot or progress (drop-out) events are used.
  * - ?seed=<n> reproduces a human participant's task design; ?cond=A|B sets the condition (default: from the seed).
+ * - ?persona=<id> (letters, digits, - and _) is saved with the record so the A and B runs of one persona can be linked.
+ * - One URL = one run. Run condition A and condition B as two separate URLs, each in a new LLM conversation.
  */
 const params = new URLSearchParams(typeof location === 'undefined' ? '' : location.search)
 export const IS_AGENT = params.get('agent') === '1'
 const condParam = (params.get('cond') ?? '').toUpperCase()
 export const AGENT_COND: 'A' | 'B' | null = IS_AGENT && (condParam === 'A' || condParam === 'B') ? condParam : null
+const personaParam = (params.get('persona') ?? '').trim()
+export const AGENT_PERSONA: string | null = IS_AGENT && /^[A-Za-z0-9_-]{1,64}$/.test(personaParam) ? personaParam : null

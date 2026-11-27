@@ -59,9 +59,8 @@ export interface PostGame {
   fares_shown_check: string
   /** Up to two most important factors in the choices (labels from DECISION_FACTOR_LABELS). */
   decision_factors: string[]
-  /** LLM agent mode only: links the two runs (A and B) of one agent persona, and which run this was (1 or 2). */
-  agent_pair_id?: string
-  agent_run?: number
+  /** LLM agent mode only: the ?persona= id from the URL, linking the A and B runs of one persona. */
+  agent_persona?: string | null
 }
 
 export interface Submission {
